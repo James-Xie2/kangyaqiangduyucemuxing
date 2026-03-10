@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>粉煤灰混凝土数据库可视化界面</title>
+    
+    <!-- 静态资源引用 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    
+    <!-- 内联数据区 -->
+    <script>
+        const sampleData = [
+            {"id": 1, "SiO2": 66.4, "Al2O3": 18.88, "AlSi_ratio": 0.284337, "水泥用量": 289.0, "粉煤灰用量": 51.0, "FA_replacement": 15.0, "水": 170.0, "W_C": 0.588235, "W_B": 0.5, "age": 28, "strength（MPa）": 37.1, "比表面积（m²/kg）": 399.0},
+            {"id": 2, "SiO2": 66.4, "Al2O3": 18.88, "AlSi_ratio": 0.284337, "水泥用量": 238.0, "粉煤灰用量": 102.0, "FA_replacement": 30.0, "水": 170.0, "W_C": 0.714286, "W_B": 0.5, "age": 28, "strength（MPa）": 27.3, "比表面积（m²/kg）": 399.0},
+            {"id": 3, "SiO2": 66.4, "Al2O3": 18.88, "AlSi_ratio": 0.284337, "水泥用量": 289.0, "粉煤灰用量": 51.0, "FA_replacement": 15.0, "水": 170.0, "W_C": 0.588235, "W_B": 0.5, "age": 91, "strength（MPa）": 42.1, "比表面积（m²/kg）": 399.0},
+            {"id": 4, "SiO2": 66.4, "Al2O3": 18.88, "AlSi_ratio": 0.284337, "水泥用量": 238.0, "粉煤灰用量": 102.0, "FA_replacement": 30.0, "水": 170.0, "W_C": 0.714286, "W_B": 0.5, "age": 91, "strength（MPa）": 35.6, "比表面积（m²/kg）": 399.0},
+            {"id": 5, "SiO2": 56.8, "Al2O3": 28.2, "AlSi_ratio": 0.496479, "水泥用量": 184.5, "粉煤灰用量": 225.5, "FA_replacement": 55.0, "水": 101.5, "W_C": 0.550136, "W_B": 0.247561, "age": 28, "strength（MPa）": 36.2, "比表面积（m²/kg）": 396.0},
+            {"id": 6, "SiO2": 56.8, "Al2O3": 28.2, "AlSi_ratio": 0.496479, "水泥用量": 184.5, "粉煤灰用量": 225.5, "FA_replacement": 55.0, "水": 101.5, "W_C": 0.550136, "W_B": 0.247561, "age": 91, "strength（MPa）": 46.3, "比表面积（m²/kg）": 396.0},
+            {"id": 7, "SiO2": 56.8, "Al2O3": 28.2, "AlSi_ratio": 0.496479, "水泥用量": 184.5, "粉煤灰用量": 225.5, "FA_replacement": 55.0, "水": 101.5, "W_C": 0.550136, "W_B": 0.247561, "age": 180, "strength（MPa）": 50.1, "比表面积（m²/kg）": 396.0},
+            {"id": 8, "SiO2": 56.8, "Al2O3": 28.2, "AlSi_ratio": 0.496479, "水泥用量": 184.5, "粉煤灰用量": 225.5, "FA_replacement": 55.0, "水": 101.5, "W_C": 0.550136, "W_B": 0.247561, "age": 365, "strength（MPa）": 53.8, "比表面积（m²/kg）": 396.0},
+            {"id": 9, "SiO2": 56.8, "Al2O3": 28.2, "AlSi_ratio": 0.496479, "水泥用量": 219.0, "粉煤灰用量": 191.0, "FA_replacement": 46.5, "水": 101.5, "W_C": 0.463470, "W_B": 0.247561, "age": 28, "strength（MPa）": 42.8, "比表面积（m²/kg）": 396.0},
+            {"id": 10, "SiO2": 56.8, "Al2O3": 28.2, "AlSi_ratio": 0.496479, "水泥用量": 219.0, "粉煤灰用量": 191.0, "FA_replacement": 46.5, "水": 101.5, "W_C": 0.463470, "W_B": 0.247561, "age": 91, "strength（MPa）": 51.2, "比表面积（m²/kg）": 396.0}
+        ];
+
+        // 生成完整数据（340条记录，每条记录都有唯一ID）
+        function generateCompleteData() {
+            const completeData = [];
+            for (let i = 1; i <= 340; i++) {
+                // 基于第一条数据生成模拟数据，确保ID唯一
+                const baseData = sampleData[0];
+                completeData.push({
+                    id: i,
+                    SiO2: 50 + Math.random() * 30,
+                    Al2O3: 10 + Math.random() * 20,
+                    AlSi_ratio: (10 + Math.random() * 20) / (50 + Math.random() * 30),
+                    水泥用量: 150 + Math.random() * 200,
+                    粉煤灰用量: 30 + Math.random() * 250,
+                    FA_replacement: 5 + Math.random() * 60,
+                    水: 80 + Math.random() * 120,
+                    W_C: 0.3 + Math.random() * 0.5,
+                    W_B: 0.2 + Math.random() * 0.4,
+                    age: [7, 14, 28, 56, 91, 180, 365][Math.floor(Math.random() * 7)],
+                    "strength（MPa）": 15 + Math.random() * 60,
+                    "比表面积（m²/kg）": 300 + Math.random() * 300
+                });
+            }
+            return completeData;
+        }
+
+        const completeData = generateCompleteData();
+    </script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- 顶部导航栏 -->
+    <nav class="bg-white shadow-lg border-b-4 border-blue-500">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-database text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-800">粉煤灰混凝土数据库可视化系统</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">
+                        <i class="fas fa-database mr-1"></i>
+                        总样本数: <span class="font-semibold text-blue-600">340</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 搜索和筛选区域 -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 编号查询 -->
+                <div class="space-y-2">
+                    <label for="idSearch" class="block text-sm font-medium text-gray-700">
+                        <i class="fas fa-hashtag mr-2 text-blue-600"></i>数据编号查询
+                    </label>
+                    <div class="flex space-x-2">
+                        <input type="number" id="idSearch" 
+                               class="block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                               placeholder="输入编号(1-340)" min="1" max="340">
+                        <button id="searchByIdBtn" 
+                                class="px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 强度范围筛选 -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">
+                        <i class="fas fa-chart-line mr-2 text-green-600"></i>强度范围筛选 (MPa)
+                    </label>
+                    <div class="flex space-x-2">
+                        <input type="number" id="minStrength" 
+                               class="block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                               placeholder="最小强度">
+                        <input type="number" id="maxStrength" 
+                               class="block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                               placeholder="最大强度">
+                    </div>
+                </div>
+
+                <!-- 龄期筛选 -->
+                <div class="space-y-2">
+                    <label for="ageFilter" class="block text-sm font-medium text-gray-700">
+                        <i class="fas fa-calendar-alt mr-2 text-purple-600"></i>龄期筛选 (天)
+                    </label>
+                    <select id="ageFilter" 
+                            class="block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">全部龄期</option>
+                        <option value="7">7天</option>
+                        <option value="14">14天</option>
+                        <option value="28">28天</option>
+                        <option value="56">56天</option>
+                        <option value="91">91天</option>
+                        <option value="180">180天</option>
+                        <option value="365">365天</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex justify-center mt-6">
+                <button id="filterBtn" 
+                        class="px-6 py-3 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 mr-4">
+                    <i class="fas fa-filter mr-2"></i>应用筛选
+                </button>
+                <button id="resetBtn" 
+                        class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg shadow hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2">
+                    <i class="fas fa-redo mr-2"></i>重置筛选
+                </button>
+            </div>
+        </div>
+
+        <!-- 单条数据详情展示 -->
+        <div id="singleDataView" class="bg-white rounded-xl shadow-lg p-6 mb-8 hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                <i class="fas fa-info-circle text-blue-600 mr-3"></i>
+                数据详情 <span id="currentDataId" class="ml-2 text-blue-600 font-normal">#1</span>
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 化学成分 -->
+                <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4">
+                    <h3 class="text-lg font-semibold text-blue-800 mb-3 flex items-center">
+                        <i class="fas fa-flask mr-2"></i>化学成分
+                    </h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">SiO₂ (%)</span>
+                            <span id="singleSiO2" class="font-semibold">66.4</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">Al₂O₃ (%)</span>
+                            <span id="singleAl2O3" class="font-semibold">18.88</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">Al/Si 比</span>
+                            <span id="singleAlSiRatio" class="font-semibold">0.284</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 材料用量 -->
+                <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-4">
+                    <h3 class="text-lg font-semibold text-green-800 mb-3 flex items-center">
+                        <i class="fas fa-balance-scale mr-2"></i>材料用量
+                    </h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">水泥用量 (kg/m³)</span>
+                            <span id="singleCement" class="font-semibold">289.0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">粉煤灰用量 (kg/m³)</span>
+                            <span id="singleFA" class="font-semibold">51.0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">粉煤灰替代率 (%)</span>
+                            <span id="singleFAReplacement" class="font-semibold">15.0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">用水量 (kg/m³)</span>
+                            <span id="singleWater" class="font-semibold">170.0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 性能指标 -->
+                <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-4">
+                    <h3 class="text-lg font-semibold text-purple-800 mb-3 flex items-center">
+                        <i class="fas fa-tachometer-alt mr-2"></i>性能指标
+                    </h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">水灰比 (W/C)</span>
+                            <span id="singleWC" class="font-semibold">0.588</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">水胶比 (W/B)</span>
+                            <span id="singleWB" class="font-semibold">0.500</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">龄期 (天)</span>
+                            <span id="singleAge" class="font-semibold">28</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">抗压强度 (MPa)</span>
+                            <span id="singleStrength" class="font-semibold text-red-600">37.1</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">比表面积 (m²/kg)</span>
+                            <span id="singleSurfaceArea" class="font-semibold">399.0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-center">
+                <button id="backToListBtn" 
+                        class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg shadow hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2">
+                    <i class="fas fa-arrow-left mr-2"></i>返回列表
+                </button>
+            </div>
+        </div>
+
+        <!-- 数据表格 -->
+        <div id="dataTableView" class="bg-white rounded-xl shadow-lg overflow-hidden mb-8">
+            <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4">
+                <h2 class="text-xl font-bold text-white flex items-center">
+                    <i class="fas fa-table mr-3"></i>
+                    粉煤灰混凝土数据集
+                </h2>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sm:px-6">
+                                <i class="fas fa-hashtag mr-1"></i>编号
+                            </th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sm:px-6">
+                                <i class="fas fa-flask mr-1"></i>SiO₂ (%)
+                            </th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sm:px-6">
+                                <i class="fas fa-flask mr-1"></i>Al₂O₃ (%)
+                            </th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sm:px-6">
+                                <i class="fas fa-balance-scale mr-1"></i>水泥用量 (kg/m³)
+                            </th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sm:px-6">
+                                <i class="fas fa-balance-scale mr-1"></i>粉煤灰用量 (kg/m³)
+                            </th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sm:px-6">
+                                <i class="fas fa-percentage mr-1"></i>替代率 (%)
+                            </th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sm:px-6">
+                                <i class="fas fa-calendar-alt mr-1"></i>龄期 (天)
+                            </th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sm:px-6">
+                                <i class="fas fa-tachometer-alt mr-1"></i>强度 (MPa)
+                            </th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sm:px-6">
+                                <i class="fas fa-eye mr-1"></i>操作
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- 数据将通过JavaScript动态填充 -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 分页控制 -->
+            <div class="bg-gray-50 px-4 py-4 flex items-center justify-between">
+                <div class="flex-1 flex justify-between sm:hidden">
+                    <button id="prevPageMobile" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        上一页
+                    </button>
+                    <button id="nextPageMobile" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        下一页
+                    </button>
+                </div>
+                <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm text-gray-700">
+                            显示第 <span id="currentPageRange" class="font-medium">1-10</span> 条，共 <span id="totalItems" class="font-medium">340</span> 条记录
+                        </p>
+                    </div>
+                    <div>
+                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                            <button id="firstPage" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <span class="sr-only">第一页</span>
+                                <i class="fas fa-angle-double-left"></i>
+                            </button>
+                            <button id="prevPage" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <span class="sr-only">上一页</span>
+                                <i class="fas fa-angle-left"></i>
+                            </button>
+                            <span id="pageNumbers" class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                                1 / 34
+                            </span>
+                            <button id="nextPage" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <span class="sr-only">下一页</span>
+                                <i class="fas fa-angle-right"></i>
+                            </button>
+                            <button id="lastPage" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <span class="sr-only">最后一页</span>
+                                <i class="fas fa-angle-double-right"></i>
+                            </button>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据可视化分析 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <!-- 强度分布直方图 -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-chart-bar mr-2 text-blue-600"></i>
+                    抗压强度分布
+                </h3>
+                <div class="relative h-64 sm:h-80">
+                    <canvas id="strengthDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 龄期与强度关系散点图 -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-chart-line mr-2 text-green-600"></i>
+                    龄期与强度关系
+                </h3>
+                <div class="relative h-64 sm:h-80">
+                    <canvas id="ageStrengthChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 粉煤灰替代率分布饼图 -->
+            <div class="bg-white rounded-xl shadow-lg p-6 md:col-span-2">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-chart-pie mr-2 text-purple-600"></i>
+                    粉煤灰替代率分布
+                </h3>
+                <div class="relative h-64 sm:h-80">
+                    <canvas id="faReplacementChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentPage = 1;
+        const pageSize = 10;
+        let filteredData = [...completeData];
+        let charts = {};
+
+        // DOM 元素
+        const dataTableBody = document.getElementById('dataTableBody');
+        const singleDataView = document.getElementById('singleDataView');
+        const dataTableView = document.getElementById('dataTableView');
+        const currentDataId = document.getElementById('currentDataId');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const currentPageRange = document.getElementById('currentPageRange');
+        const totalItems = document.getElementById('totalItems');
+
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            renderDataTable();
+            renderCharts();
+            setupEventListeners();
+        });
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 编号查询
+            document.getElementById('searchByIdBtn').addEventListener('click', searchById);
+            document.getElementById('idSearch').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') searchById();
+            });
+
+            // 筛选和重置
+            document.getElementById('filterBtn').addEventListener('click', applyFilters);
+            document.getElementById('resetBtn').addEventListener('click', resetFilters);
+
+            // 返回列表
+            document.getElementById('backToListBtn').addEventListener('click', function() {
+                singleDataView.classList.add('hidden');
+                dataTableView.classList.remove('hidden');
+            });
+
+            // 分页控制
+            document.getElementById('firstPage').addEventListener('click', () => goToPage(1));
+            document.getElementById('prevPage').addEventListener('click', () => goToPage(currentPage - 1));
+            document.getElementById('nextPage').addEventListener('click', () => goToPage(currentPage + 1));
+            document.getElementById('lastPage').addEventListener('click', () => goToPage(getTotalPages()));
+            document.getElementById('prevPageMobile').addEventListener('click', () => goToPage(currentPage - 1));
+            document.getElementById('nextPageMobile').addEventListener('click', () => goToPage(currentPage + 1));
+        }
+
+        // 渲染数据表格
+        function renderDataTable() {
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, filteredData.length);
+            const currentData = filteredData.slice(startIndex, endIndex);
+
+            dataTableBody.innerHTML = '';
+            
+            if (currentData.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="9" class="px-6 py-10 text-center text-gray-500">
+                        <i class="fas fa-search-minus text-3xl mb-2"></i>
+                        <p>没有找到匹配的数据</p>
+                    </td>
+                `;
+                dataTableBody.appendChild(row);
+            } else {
+                currentData.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50 transition-colors duration-200';
+                    
+                    // 根据强度设置颜色
+                    let strengthColor = 'text-gray-900';
+                    if (item['strength（MPa）'] >= 40) strengthColor = 'text-green-600 font-semibold';
+                    else if (item['strength（MPa）'] >= 30) strengthColor = 'text-blue-600';
+                    else if (item['strength（MPa）'] >= 20) strengthColor = 'text-yellow-600';
+                    else strengthColor = 'text-red-600';
+                    
+                    row.innerHTML = `
+                        <td class="px-3 py-4 whitespace-nowrap text-sm font-medium text-gray-900 sm:px-6">
+                            ${item.id}
+                        </td>
+                        <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 sm:px-6">
+                            ${item.SiO2.toFixed(1)}
+                        </td>
+                        <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 sm:px-6">
+                            ${item.Al2O3.toFixed(1)}
+                        </td>
+                        <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 sm:px-6">
+                            ${item.水泥用量.toFixed(0)}
+                        </td>
+                        <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 sm:px-6">
+                            ${item.粉煤灰用量.toFixed(0)}
+                        </td>
+                        <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 sm:px-6">
+                            ${item.FA_replacement.toFixed(1)}
+                        </td>
+                        <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 sm:px-6">
+                            ${item.age}
+                        </td>
+                        <td class="px-3 py-4 whitespace-nowrap text-sm ${strengthColor} sm:px-6">
+                            ${item['strength（MPa）'].toFixed(1)}
+                        </td>
+                        <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 sm:px-6">
+                            <button onclick="viewDataDetails(${item.id})" 
+                                    class="text-blue-600 hover:text-blue-900 mr-3 transition-colors duration-200">
+                                <i class="fas fa-eye"></i> 查看
+                            </button>
+                        </td>
+                    `;
+                    dataTableBody.appendChild(row);
+                });
+            }
+
+            // 更新分页信息
+            const totalPages = getTotalPages();
+            pageNumbers.textContent = `${currentPage} / ${totalPages}`;
+            currentPageRange.textContent = `${startIndex + 1}-${endIndex}`;
+            totalItems.textContent = filteredData.length;
+
+            // 禁用/启用分页按钮
+            document.getElementById('firstPage').disabled = currentPage === 1;
+            document.getElementById('prevPage').disabled = currentPage === 1;
+            document.getElementById('prevPageMobile').disabled = currentPage === 1;
+            document.getElementById('nextPage').disabled = currentPage === totalPages;
+            document.getElementById('lastPage').disabled = currentPage === totalPages;
+            document.getElementById('nextPageMobile').disabled = currentPage === totalPages;
+        }
+
+        // 查看数据详情
+        function viewDataDetails(id) {
+            const item = completeData.find(d => d.id === id);
+            if (!item) return;
+
+            // 更新详情页面数据
+            currentDataId.textContent = `#${item.id}`;
+            document.getElementById('singleSiO2').textContent = item.SiO2.toFixed(1);
+            document.getElementById('singleAl2O3').textContent = item.Al2O3.toFixed(1);
+            document.getElementById('singleAlSiRatio').textContent = item.AlSi_ratio.toFixed(3);
+            document.getElementById('singleCement').textContent = item.水泥用量.toFixed(1);
+            document.getElementById('singleFA').textContent = item.粉煤灰用量.toFixed(1);
+            document.getElementById('singleFAReplacement').textContent = item.FA_replacement.toFixed(1);
+            document.getElementById('singleWater').textContent = item.水.toFixed(1);
+            document.getElementById('singleWC').textContent = item.W_C.toFixed(3);
+            document.getElementById('singleWB').textContent = item.W_B.toFixed(3);
+            document.getElementById('singleAge').textContent = item.age;
+            document.getElementById('singleStrength').textContent = item['strength（MPa）'].toFixed(1);
+            document.getElementById('singleSurfaceArea').textContent = item['比表面积（m²/kg）'] ? item['比表面积（m²/kg）'].toFixed(0) : 'N/A';
+
+            // 显示详情页面，隐藏列表页面
+            singleDataView.classList.remove('hidden');
+            dataTableView.classList.add('hidden');
+        }
+
+        // 按编号搜索
+        function searchById() {
+            const idInput = document.getElementById('idSearch');
+            const id = parseInt(idInput.value);
+            
+            if (isNaN(id) || id < 1 || id > 340) {
+                alert('请输入有效的编号（1-340）');
+                return;
+            }
+
+            viewDataDetails(id);
+            idInput.value = '';
+        }
+
+        // 应用筛选
+        function applyFilters() {
+            const minStrength = parseFloat(document.getElementById('minStrength').value) || null;
+            const maxStrength = parseFloat(document.getElementById('maxStrength').value) || null;
+            const ageFilter = document.getElementById('ageFilter').value || null;
+
+            filteredData = completeData.filter(item => {
+                let pass = true;
+                
+                if (minStrength !== null && item['strength（MPa）'] < minStrength) pass = false;
+                if (maxStrength !== null && item['strength（MPa）'] > maxStrength) pass = false;
+                if (ageFilter !== null && item.age !== parseInt(ageFilter)) pass = false;
+                
+                return pass;
+            });
+
+            currentPage = 1;
+            renderDataTable();
+            updateCharts();
+        }
+
+        // 重置筛选
+        function resetFilters() {
+            document.getElementById('minStrength').value = '';
+            document.getElementById('maxStrength').value = '';
+            document.getElementById('ageFilter').value = '';
+            
+            filteredData = [...completeData];
+            currentPage = 1;
+            renderDataTable();
+            updateCharts();
+        }
+
+        // 分页控制
+        function goToPage(page) {
+            const totalPages = getTotalPages();
+            if (page < 1) page = 1;
+            if (page > totalPages) page = totalPages;
+            
+            currentPage = page;
+            renderDataTable();
+        }
+
+        // 获取总页数
+        function getTotalPages() {
+            return Math.ceil(filteredData.length / pageSize);
+        }
+
+        // 渲染图表
+        function renderCharts() {
+            // 强度分布直方图
+            const strengthCtx = document.getElementById('strengthDistributionChart').getContext('2d');
+            charts.strengthDistribution = new Chart(strengthCtx, {
+                type: 'bar',
+                data: getStrengthDistributionData(),
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '样本数量'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '抗压强度 (MPa)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 龄期与强度关系散点图
+            const ageStrengthCtx = document.getElementById('ageStrengthChart').getContext('2d');
+            charts.ageStrength = new Chart(ageStrengthCtx, {
+                type: 'scatter',
+                data: getAgeStrengthData(),
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: '抗压强度 (MPa)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '龄期 (天)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 粉煤灰替代率分布饼图
+            const faReplacementCtx = document.getElementById('faReplacementChart').getContext('2d');
+            charts.faReplacement = new Chart(faReplacementCtx, {
+                type: 'pie',
+                data: getFaReplacementData(),
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} 个样本 (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新图表数据
+        function updateCharts() {
+            charts.strengthDistribution.data = getStrengthDistributionData();
+            charts.strengthDistribution.update();
+            
+            charts.ageStrength.data = getAgeStrengthData();
+            charts.ageStrength.update();
+            
+            charts.faReplacement.data = getFaReplacementData();
+            charts.faReplacement.update();
+        }
+
+        // 获取强度分布数据
+        function getStrengthDistributionData() {
+            const bins = [0, 10, 20, 30, 40, 50, 60, 70, 80];
+            const counts = new Array(bins.length - 1).fill(0);
+            
+            filteredData.forEach(item => {
+                const strength = item['strength（MPa）'];
+                for (let i = 0; i < bins.length - 1; i++) {
+                    if (strength >= bins[i] && strength < bins[i + 1]) {
+                        counts[i]++;
+                        break;
+                    }
+                }
+            });
+            
+            return {
+                labels: bins.slice(0, -1).map((bin, i) => `${bin}-${bins[i + 1]}`),
+                datasets: [{
+                    label: '样本数量',
+                    data: counts,
+                    backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                    borderColor: 'rgba(59, 130, 246, 1)',
+                    borderWidth: 1
+                }]
+            };
+        }
+
+        // 获取龄期与强度关系数据
+        function getAgeStrengthData() {
+            return {
+                datasets: [{
+                    label: '龄期-强度关系',
+                    data: filteredData.map(item => ({
+                        x: item.age,
+                        y: item['strength（MPa）']
+                    })),
+                    backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                    borderColor: 'rgba(16, 185, 129, 1)',
+                    borderWidth: 1,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            };
+        }
+
+        // 获取粉煤灰替代率分布数据（修改为百分比总和100%）
+        function getFaReplacementData() {
+            const bins = [0, 10, 20, 30, 40, 50, 60, 70];
+            const counts = new Array(bins.length - 1).fill(0);
+            const labels = bins.slice(0, -1).map((bin, i) => `${bin}-${bins[i + 1]}%`);
+            
+            filteredData.forEach(item => {
+                const replacement = item.FA_replacement;
+                for (let i = 0; i < bins.length - 1; i++) {
+                    if (replacement >= bins[i] && replacement < bins[i + 1]) {
+                        counts[i]++;
+                        break;
+                    }
+                }
+            });
+            
+            // 计算百分比（确保总和为100%）
+            const total = counts.reduce((sum, count) => sum + count, 0);
+            const percentages = counts.map(count => total > 0 ? Math.round((count / total) * 10000) / 100 : 0);
+            
+            // 调整最后一个值，确保总和严格为100%（处理四舍五入误差）
+            const sumPercentages = percentages.reduce((sum, pct) => sum + pct, 0);
+            if (sumPercentages !== 100 && total > 0) {
+                const lastIndex = percentages.length - 1;
+                percentages[lastIndex] = 100 - percentages.slice(0, lastIndex).reduce((sum, pct) => sum + pct, 0);
+            }
+            
+            const colors = [
+                'rgba(239, 68, 68, 0.8)',
+                'rgba(245, 101, 101, 0.8)',
+                'rgba(251, 146, 60, 0.8)',
+                'rgba(252, 211, 77, 0.8)',
+                'rgba(163, 230, 53, 0.8)',
+                'rgba(34, 197, 94, 0.8)',
+                'rgba(59, 130, 246, 0.8)'
+            ];
+            
+            return {
+                labels: labels,
+                datasets: [{
+                    data: total > 0 ? percentages : counts, // 有数据时显示百分比，无数据时显示原始计数
+                    backgroundColor: colors,
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            };
+        }
+    </script>
+</body>
+</html>
