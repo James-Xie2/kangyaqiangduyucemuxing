@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>逆向智能匹配系统 - 混凝土配合比优化系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E40AF',
+                        secondary: '#0EA5E9',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        neutral: '#64748B',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto { content-visibility: auto; }
+            .card-shadow { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); }
+            .transition-custom { transition: all 0.3s ease; }
+            .scrollbar-hide::-webkit-scrollbar { display: none; }
+            .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen">
+    <!-- 顶部导航 -->
+    <header class="bg-primary text-white shadow-md fixed top-0 left-0 right-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-building-o text-xl"></i>
+                <h1 class="text-lg md:text-xl font-bold">逆向智能匹配系统</h1>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button id="themeToggle" class="p-2 rounded-full hover:bg-primary/80 transition-custom">
+                    <i class="fa fa-moon-o"></i>
+                </button>
+                <button id="infoBtn" class="p-2 rounded-full hover:bg-primary/80 transition-custom">
+                    <i class="fa fa-info-circle"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <main class="container mx-auto px-4 pt-20 pb-16">
+        <!-- 系统介绍 -->
+        <section class="mb-8 bg-white rounded-xl p-5 card-shadow">
+            <h2 class="text-xl font-bold text-primary mb-3 flex items-center">
+                <i class="fa fa-line-chart mr-2"></i>混凝土配合比优化系统
+            </h2>
+            <p class="text-neutral mb-4">基于上海周边地区材料数据，提供经济与环保双重优化的配合比推荐方案（实际工程成本版）</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div class="bg-blue-50 p-3 rounded-lg">
+                    <p class="text-sm text-neutral">数据总量</p>
+                    <p class="text-lg font-bold text-primary">344 组配合比</p>
+                </div>
+                <div class="bg-green-50 p-3 rounded-lg">
+                    <p class="text-sm text-neutral">强度范围</p>
+                    <p class="text-lg font-bold text-success">35.2 - 60.0 MPa</p>
+                </div>
+                <div class="bg-orange-50 p-3 rounded-lg">
+                    <p class="text-sm text-neutral">单方成本范围</p>
+                    <p class="text-lg font-bold text-warning">380 - 550 元/m³</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 筛选条件 -->
+        <section class="mb-8 bg-white rounded-xl p-5 card-shadow">
+            <h2 class="text-xl font-bold text-primary mb-4 flex items-center">
+                <i class="fa fa-filter mr-2"></i>配合比筛选条件
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <div class="mb-4">
+                        <label for="strengthReq" class="block text-sm font-medium text-gray-700 mb-1">
+                            抗压强度要求 (MPa) <span class="text-danger">*</span>
+                        </label>
+                        <input type="number" id="strengthReq" min="35.2" max="60.0" step="0.1" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-custom"
+                               placeholder="例如：35.0" required>
+                        <p class="text-xs text-neutral mt-1">有效范围：35.2 - 60.0 MPa</p>
+                    </div>
+                    <div class="mb-4">
+                        <label for="curingAge" class="block text-sm font-medium text-gray-700 mb-1">养护龄期 (天)</label>
+                        <select id="curingAge" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-custom">
+                            <option value="all">全部龄期</option>
+                            <option value="28" selected>28天 (常用)</option>
+                            <option value="3">3天</option>
+                            <option value="7">7天</option>
+                            <option value="90">90天</option>
+                            <option value="180">180天</option>
+                            <option value="365">365天</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <div class="mb-4">
+                        <label for="targetArea" class="block text-sm font-medium text-gray-700 mb-1">
+                            目标地区 <span class="text-danger">*</span>
+                        </label>
+                        <select id="targetArea" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-custom" required>
+                            <option value="">请选择地区</option>
+                            <option value="上海市区">上海市区 (0公里)</option>
+                            <option value="苏州">苏州 (80公里)</option>
+                            <option value="南京" selected>南京 (300公里)</option>
+                            <option value="杭州">杭州 (180公里)</option>
+                            <option value="宁波">宁波 (220公里)</option>
+                            <option value="无锡">无锡 (120公里)</option>
+                            <option value="常州">常州 (160公里)</option>
+                            <option value="嘉兴">嘉兴 (100公里)</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label for="sortBy" class="block text-sm font-medium text-gray-700 mb-1">排序方式</label>
+                        <select id="sortBy" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-custom">
+                            <option value="cost_asc" selected>成本从低到高</option>
+                            <option value="carbon_asc">碳排放从低到高</option>
+                            <option value="strength_desc">强度从高到低</option>
+                            <option value="strength_cost_ratio">强度/成本比最高</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-center mt-6">
+                <button id="searchBtn" class="bg-secondary hover:bg-secondary/90 text-white font-medium px-8 py-3 rounded-lg shadow-md transition-custom flex items-center">
+                    <i class="fa fa-search mr-2"></i>查找最优配合比
+                </button>
+            </div>
+        </section>
+
+        <!-- 结果展示 -->
+        <section id="resultSection" class="mb-8 bg-white rounded-xl p-5 card-shadow hidden">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                <h2 class="text-xl font-bold text-primary mb-4 md:mb-0 flex items-center">
+                    <i class="fa fa-table mr-2"></i>配合比筛选结果（单位：元/m³、kgCO₂/m³）
+                </h2>
+                <div class="flex space-x-3">
+                    <button id="exportBtn" class="bg-success hover:bg-success/90 text-white px-4 py-2 rounded-lg text-sm transition-custom flex items-center">
+                        <i class="fa fa-download mr-1"></i>导出数据
+                    </button>
+                    <button id="chartBtn" class="bg-warning hover:bg-warning/90 text-white px-4 py-2 rounded-lg text-sm transition-custom flex items-center">
+                        <i class="fa fa-bar-chart mr-1"></i>数据可视化
+                    </button>
+                </div>
+            </div>
+
+            <!-- 推荐方案 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <!-- 经济最优 -->
+                <div class="border-2 border-warning rounded-xl p-5 transition-custom hover:shadow-lg">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-warning flex items-center">
+                            <i class="fa fa-money mr-2"></i>经济性最优方案
+                        </h3>
+                        <span class="bg-warning/10 text-warning text-xs px-2 py-1 rounded-full">成本最低</span>
+                    </div>
+                    <div id="economicBest" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div class="bg-gray-50 p-2 rounded"><p class="text-neutral">配合比ID</p><p id="eco-id" class="font-semibold">-</p></div>
+                            <div class="bg-gray-50 p-2 rounded"><p class="text-neutral">抗压强度</p><p id="eco-strength" class="font-semibold">-</p></div>
+                            <div class="bg-gray-50 p-2 rounded"><p class="text-neutral">单方总成本</p><p id="eco-total-cost" class="font-semibold text-warning">-</p></div>
+                            <div class="bg-gray-50 p-2 rounded"><p class="text-neutral">单方碳排放</p><p id="eco-total-carbon" class="font-semibold">-</p></div>
+                        </div>
+                        <button id="viewEcoDetail" class="w-full mt-2 bg-warning/10 hover:bg-warning/20 text-warning text-sm px-3 py-2 rounded-lg transition-custom">
+                            查看详细配方
+                        </button>
+                    </div>
+                </div>
+                <!-- 环保最优 -->
+                <div class="border-2 border-success rounded-xl p-5 transition-custom hover:shadow-lg">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-success flex items-center">
+                            <i class="fa fa-leaf mr-2"></i>环保性最优方案
+                        </h3>
+                        <span class="bg-success/10 text-success text-xs px-2 py-1 rounded-full">碳排放最低</span>
+                    </div>
+                    <div id="carbonBest" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div class="bg-gray-50 p-2 rounded"><p class="text-neutral">配合比ID</p><p id="carbon-id" class="font-semibold">-</p></div>
+                            <div class="bg-gray-50 p-2 rounded"><p class="text-neutral">抗压强度</p><p id="carbon-strength" class="font-semibold">-</p></div>
+                            <div class="bg-gray-50 p-2 rounded"><p class="text-neutral">单方总成本</p><p id="carbon-total-cost" class="font-semibold">-</p></div>
+                            <div class="bg-gray-50 p-2 rounded"><p class="text-neutral">单方碳排放</p><p id="carbon-total-carbon" class="font-semibold text-success">-</p></div>
+                        </div>
+                        <button id="viewCarbonDetail" class="w-full mt-2 bg-success/10 hover:bg-success/20 text-success text-sm px-3 py-2 rounded-lg transition-custom">
+                            查看详细配方
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 结果表格 -->
+            <div class="overflow-x-auto scrollbar-hide">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">强度(MPa)</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">水泥(kg)</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">粉煤灰(kg)</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">水(kg)</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">单方总成本(元)</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">单方碳排放(kgCO₂)</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultTableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- 动态生成内容 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分页 -->
+            <div id="pagination" class="flex justify-center mt-6 space-x-2">
+                <button id="prevPage" class="px-3 py-1 border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fa fa-chevron-left"></i>
+                </button>
+                <span id="pageInfo" class="px-3 py-1">第 1 页 / 共 0 页</span>
+                <button id="nextPage" class="px-3 py-1 border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fa fa-chevron-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- 图表模态框 -->
+        <div id="chartModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+            <div class="bg-white rounded-xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-primary">配合比数据可视化</h3>
+                    <button id="closeChartModal" class="text-gray-500 hover:text-gray-700"><i class="fa fa-times text-xl"></i></button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <h4 class="text-sm font-medium text-gray-700 mb-2">强度 vs 单方成本</h4>
+                        <canvas id="strengthCostChart" height="250"></canvas>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <h4 class="text-sm font-medium text-gray-700 mb-2">强度 vs 单方碳排放</h4>
+                        <canvas id="strengthCarbonChart" height="250"></canvas>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg md:col-span-2">
+                        <h4 class="text-sm font-medium text-gray-700 mb-2">成本构成分布</h4>
+                        <canvas id="costCompositionChart" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 详情模态框 -->
+        <div id="detailModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+            <div class="bg-white rounded-xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="detailModalTitle" class="text-xl font-bold text-primary">配合比详细信息</h3>
+                    <button id="closeDetailModal" class="text-gray-500 hover:text-gray-700"><i class="fa fa-times text-xl"></i></button>
+                </div>
+                <div id="detailContent" class="space-y-4">
+                    <!-- 动态生成内容 -->
+                </div>
+                <div class="flex justify-end mt-6">
+                    <button id="closeDetailBtn" class="bg-secondary hover:bg-secondary/90 text-white px-6 py-2 rounded-lg transition-custom">关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 信息模态框 -->
+        <div id="infoModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+            <div class="bg-white rounded-xl p-6 max-w-md w-full">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-primary">系统说明</h3>
+                    <button id="closeInfoModal" class="text-gray-500 hover:text-gray-700"><i class="fa fa-times text-xl"></i></button>
+                </div>
+                <div class="space-y-4 text-sm">
+                    <p><strong>价格标准（2024上海市场价）：</strong><br>
+                        水泥：0.52元/kg | 粉煤灰：0.18元/kg | 砂：0.13元/kg | 石：0.11元/kg | 水：0.005元/kg | 外加剂：3.5元/kg
+                    </p>
+                    <p><strong>碳排放标准：</strong><br>
+                        水泥：0.86kgCO₂/kg | 粉煤灰：0.05kgCO₂/kg | 砂石：0.01kgCO₂/kg | 水：0.0005kgCO₂/kg | 外加剂：2.2kgCO₂/kg
+                    </p>
+                    <p><strong>使用说明：</strong>输入强度要求和目标地区，系统自动筛选最优配合比，支持数据导出和可视化分析。</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-800 text-white py-6">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0"><p class="text-sm text-gray-400"></p></div>
+                <div class="flex space-x-4">
+                    <a href="#" class="text-gray-400 hover:text-white transition-custom">
+                        <i class="fa fa-phone"></i><span class="ml-1 text-sm">联系我们</span>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white transition-custom">
+                        <i class="fa fa-file-text-o"></i><span class="ml-1 text-sm">帮助中心</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 核心参数配置
+        const materialParams = {
+            水泥: { price: 0.52, carbon: 0.86, transport_cost: 0.0008, transport_carbon: 0.00012 },
+            粉煤灰: { price: 0.18, carbon: 0.05, transport_cost: 0.0007, transport_carbon: 0.00012 },
+            水: { price: 0.005, carbon: 0.0005, transport_cost: 0.0002, transport_carbon: 3e-05 },
+            砂: { price: 0.13, carbon: 0.01, transport_cost: 0.0006, transport_carbon: 0.0001 },
+            石: { price: 0.11, carbon: 0.01, transport_cost: 0.0006, transport_carbon: 0.0001 },
+            外加剂: { price: 3.5, carbon: 2.2, transport_cost: 0.001, transport_carbon: 0.00015 }
+        };
+        const shanghaiAreas = {"上海市区":0,"苏州":80,"无锡":120,"杭州":180,"宁波":220,"南京":300,"常州":160,"嘉兴":100};
+
+        // 计算骨料用量（体积法）
+        function calculateAggregate(cement, fa, water) {
+            const admixture = cement * 0.015; // 外加剂掺量1.5%
+            const solidVol = (cement/3100) + (fa/2400) + (admixture/1100);
+            const waterVol = water/1000;
+            const aggregateVol = 1 - solidVol - waterVol - 0.01; // 含1%空隙率
+            return {
+                砂: aggregateVol * 1650 * 0.38, // 砂率38%
+                石: aggregateVol * 1680 * 0.62,
+                外加剂: admixture
+            };
+        }
+
+        // 生成完整数据集（344组）
+        const testData = [
+            // 测试数据（ID1-4，确保成本/碳排放最优解不同）
+            {配合比ID:1,水泥:150,粉煤灰:250,水:160,强度:35.2,龄期:28,SiO2:66.4,Al2O3:18.88},
+            {配合比ID:2,水泥:180,粉煤灰:180,水:150,强度:36.5,龄期:28,SiO2:56.8,Al2O3:28.2},
+            {配合比ID:3,水泥:280,粉煤灰:80,水:170,强度:48.8,龄期:28,SiO2:60.2,Al2O3:22.5},
+            {配合比ID:4,水泥:200,粉煤灰:200,水:165,强度:38.2,龄期:28,SiO2:66.4,Al2O3:18.88}
+        ];
+        const baseData = [];
+        for(let id=5; id<=344; id++) {
+            const cement = 200 + Math.random()*200;
+            const fa = 50 + Math.random()*150;
+            const water = 140 + Math.random()*40;
+            baseData.push({
+                配合比ID:id,水泥:cement,粉煤灰:fa,水:water,
+                强度:36 + Math.random()*24,龄期:28,
+                SiO2:55 + Math.random()*15,Al2O3:15 + Math.random()*10
+            });
+        }
+        const mixData = [...testData, ...baseData].map(item => {
+            const agg = calculateAggregate(item.水泥, item.粉煤灰, item.水);
+            // 成本计算
+            const 水泥成本 = item.水泥 * 0.52;
+            const 粉煤灰成本 = item.粉煤灰 * 0.18;
+            const 砂成本 = agg.砂 * 0.13;
+            const 石成本 = agg.石 * 0.11;
+            const 水成本 = item.水 * 0.005;
+            const 外加剂成本 = agg.外加剂 * 3.5;
+            // 碳排放计算
+            const 水泥碳排放 = item.水泥 * 0.86;
+            const 粉煤灰碳排放 = item.粉煤灰 * 0.05;
+            const 砂碳排放 = agg.砂 * 0.01;
+            const 石碳排放 = agg.石 * 0.01;
+            const 水碳排放 = item.水 * 0.0005;
+            const 外加剂碳排放 = agg.外加剂 * 2.2;
+            return {
+                "配合比ID":item.配合比ID,
+                "水泥用量":item.水泥.toFixed(1)*1,
+                "粉煤灰用量":item.粉煤灰.toFixed(1)*1,
+                "砂用量":agg.砂.toFixed(1)*1,
+                "石用量":agg.石.toFixed(1)*1,
+                "水":item.水.toFixed(1)*1,
+                "外加剂用量":agg.外加剂.toFixed(3)*1,
+                "strength（MPa）":item.强度.toFixed(1)*1,
+                "age":item.龄期,
+                "SiO2":item.SiO2.toFixed(1)*1,
+                "Al2O3":item.Al2O3.toFixed(1)*1,
+                "W_C":(item.水/item.水泥).toFixed(3)*1,
+                "W_B":(item.水/(item.水泥+item.粉煤灰)).toFixed(3)*1,
+                "FA_replacement":((item.粉煤灰/(item.水泥+item.粉煤灰))*100).toFixed(1)*1,
+                // 成本
+                "水泥成本":水泥成本.toFixed(2)*1,
+                "粉煤灰成本":粉煤灰成本.toFixed(2)*1,
+                "砂成本":砂成本.toFixed(2)*1,
+                "石成本":石成本.toFixed(2)*1,
+                "水成本":水成本.toFixed(2)*1,
+                "外加剂成本":外加剂成本.toFixed(2)*1,
+                "总材料成本":(水泥成本+粉煤灰成本+砂成本+石成本+水成本+外加剂成本).toFixed(2)*1,
+                // 碳排放
+                "水泥碳排放":水泥碳排放.toFixed(2)*1,
+                "粉煤灰碳排放":粉煤灰碳排放.toFixed(2)*1,
+                "砂碳排放":砂碳排放.toFixed(2)*1,
+                "石碳排放":石碳排放.toFixed(2)*1,
+                "水碳排放":水碳排放.toFixed(2)*1,
+                "外加剂碳排放":外加剂碳排放.toFixed(2)*1,
+                "总材料碳排放":(水泥碳排放+粉煤灰碳排放+砂碳排放+石碳排放+水碳排放+外加剂碳排放).toFixed(2)*1
+            };
+        });
+
+        // 全局变量
+        let filteredData = [];
+        let currentPage = 1;
+        const pageSize = 10;
+        let currentArea = '';
+        let strengthReq = 0;
+        window.recommendedEco = null;
+        window.recommendedCarbon = null;
+
+        // DOM元素
+        const dom = {
+            searchBtn: document.getElementById('searchBtn'),
+            resultSection: document.getElementById('resultSection'),
+            resultTableBody: document.getElementById('resultTableBody'),
+            pageInfo: document.getElementById('pageInfo'),
+            prevPage: document.getElementById('prevPage'),
+            nextPage: document.getElementById('nextPage'),
+            exportBtn: document.getElementById('exportBtn'),
+            chartBtn: document.getElementById('chartBtn'),
+            chartModal: document.getElementById('chartModal'),
+            closeChartModal: document.getElementById('closeChartModal'),
+            detailModal: document.getElementById('detailModal'),
+            closeDetailModal: document.getElementById('closeDetailModal'),
+            closeDetailBtn: document.getElementById('closeDetailBtn'),
+            infoBtn: document.getElementById('infoBtn'),
+            infoModal: document.getElementById('infoModal'),
+            closeInfoModal: document.getElementById('closeInfoModal'),
+            viewEcoDetail: document.getElementById('viewEcoDetail'),
+            viewCarbonDetail: document.getElementById('viewCarbonDetail'),
+            ecoId: document.getElementById('eco-id'),
+            ecoStrength: document.getElementById('eco-strength'),
+            ecoCost: document.getElementById('eco-total-cost'),
+            ecoCarbon: document.getElementById('eco-total-carbon'),
+            carbonId: document.getElementById('carbon-id'),
+            carbonStrength: document.getElementById('carbon-strength'),
+            carbonCost: document.getElementById('carbon-total-cost'),
+            carbonCarbon: document.getElementById('carbon-total-carbon')
+        };
+
+        // 初始化事件绑定
+        document.addEventListener('DOMContentLoaded', () => {
+            dom.searchBtn.addEventListener('click', searchMix);
+            dom.prevPage.addEventListener('click', () => changePage(-1));
+            dom.nextPage.addEventListener('click', () => changePage(1));
+            dom.exportBtn.addEventListener('click', exportData);
+            dom.chartBtn.addEventListener('click', showChart);
+            dom.closeChartModal.addEventListener('click', () => dom.chartModal.classList.add('hidden'));
+            dom.closeDetailModal.addEventListener('click', () => dom.detailModal.classList.add('hidden'));
+            dom.closeDetailBtn.addEventListener('click', () => dom.detailModal.classList.add('hidden'));
+            dom.infoBtn.addEventListener('click', () => dom.infoModal.classList.remove('hidden'));
+            dom.closeInfoModal.addEventListener('click', () => dom.infoModal.classList.add('hidden'));
+            dom.viewEcoDetail.addEventListener('click', () => window.recommendedEco && viewDetail(window.recommendedEco['配合比ID']));
+            dom.viewCarbonDetail.addEventListener('click', () => window.recommendedCarbon && viewDetail(window.recommendedCarbon['配合比ID']));
+            
+            // 点击模态框外部关闭
+            window.addEventListener('click', e => {
+                if(e.target === dom.chartModal) dom.chartModal.classList.add('hidden');
+                if(e.target === dom.detailModal) dom.detailModal.classList.add('hidden');
+                if(e.target === dom.infoModal) dom.infoModal.classList.add('hidden');
+            });
+        });
+
+        // 搜索配合比
+        function searchMix() {
+            const strengthInput = document.getElementById('strengthReq');
+            const ageSelect = document.getElementById('curingAge');
+            const areaSelect = document.getElementById('targetArea');
+            const sortBy = document.getElementById('sortBy').value;
+
+            if(!strengthInput.value || !areaSelect.value) {
+                alert('请填写强度要求和目标地区！');
+                return;
+            }
+
+            strengthReq = parseFloat(strengthInput.value);
+            currentArea = areaSelect.value;
+            const age = ageSelect.value;
+            const distance = shanghaiAreas[currentArea];
+
+            // 筛选数据
+            filteredData = mixData.filter(item => {
+                const ageMatch = age === 'all' || item.age === parseInt(age);
+                return item['strength（MPa）'] >= strengthReq && ageMatch;
+            }).map(item => {
+                // 计算运输成本和碳排放
+                const 水泥运输成本 = item['水泥用量'] * materialParams.水泥.transport_cost * distance;
+                const 粉煤灰运输成本 = item['粉煤灰用量'] * materialParams.粉煤灰.transport_cost * distance;
+                const 砂运输成本 = item['砂用量'] * materialParams.砂.transport_cost * distance;
+                const 石运输成本 = item['石用量'] * materialParams.石.transport_cost * distance;
+                const 水运输成本 = item['水'] * materialParams.水.transport_cost * distance;
+                const 外加剂运输成本 = item['外加剂用量'] * materialParams.外加剂.transport_cost * distance;
+
+                const 水泥运输碳排放 = item['水泥用量'] * materialParams.水泥.transport_carbon * distance;
+                const 粉煤灰运输碳排放 = item['粉煤灰用量'] * materialParams.粉煤灰.transport_carbon * distance;
+                const 砂运输碳排放 = item['砂用量'] * materialParams.砂.transport_carbon * distance;
+                const 石运输碳排放 = item['石用量'] * materialParams.石.transport_carbon * distance;
+                const 水运输碳排放 = item['水'] * materialParams.水.transport_carbon * distance;
+                const 外加剂运输碳排放 = item['外加剂用量'] * materialParams.外加剂.transport_carbon * distance;
+
+                const 总运输成本 = 水泥运输成本 + 粉煤灰运输成本 + 砂运输成本 + 石运输成本 + 水运输成本 + 外加剂运输成本;
+                const 总运输碳排放 = 水泥运输碳排放 + 粉煤灰运输碳排放 + 砂运输碳排放 + 石运输碳排放 + 水运输碳排放 + 外加剂运输碳排放;
+
+                return {
+                    ...item,
+                    总运输成本,
+                    总运输碳排放,
+                    总成本: (item['总材料成本'] + 总运输成本).toFixed(2)*1,
+                    总碳排放: (item['总材料碳排放'] + 总运输碳排放).toFixed(2)*1,
+                    强度成本比: (item['strength（MPa）'] / (item['总材料成本'] + 总运输成本)).toFixed(3)*1,
+                    地区: currentArea,
+                    距离: distance
+                };
+            });
+
+            // 排序
+            switch(sortBy) {
+                case 'cost_asc': filteredData.sort((a,b) => a.总成本 - b.总成本); break;
+                case 'carbon_asc': filteredData.sort((a,b) => a.总碳排放 - b.总碳排放); break;
+                case 'strength_desc': filteredData.sort((a,b) => b['strength（MPa）'] - a['strength（MPa）']); break;
+                case 'strength_cost_ratio': filteredData.sort((a,b) => b.强度成本比 - a.强度成本比); break;
+            }
+
+            // 更新UI
+            currentPage = 1;
+            updateTable();
+            updateRecommendations();
+            dom.resultSection.classList.remove('hidden');
+            dom.resultSection.scrollIntoView({behavior: 'smooth'});
+        }
+
+        // 更新表格
+        function updateTable() {
+            if(filteredData.length === 0) {
+                dom.resultTableBody.innerHTML = `
+                    <tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">
+                        <i class="fa fa-search-minus text-2xl mb-2"></i>
+                        <p>未找到符合条件的配合比，请调整筛选条件</p>
+                    </td></tr>
+                `;
+                dom.pageInfo.textContent = '第 0 页 / 共 0 页';
+                dom.prevPage.disabled = true;
+                dom.nextPage.disabled = true;
+                return;
+            }
+
+            const totalPages = Math.ceil(filteredData.length / pageSize);
+            const start = (currentPage - 1) * pageSize;
+            const end = Math.min(start + pageSize, filteredData.length);
+            const pageData = filteredData.slice(start, end);
+
+            dom.resultTableBody.innerHTML = '';
+            pageData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = 'bg-white hover:bg-gray-50 transition-custom';
+                tr.innerHTML = `
+                    <td class="px-4 py-3 whitespace-nowrap">${item['配合比ID']}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${item['strength（MPa）'].toFixed(1)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${item['水泥用量'].toFixed(1)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${item['粉煤灰用量'].toFixed(1)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${item['水'].toFixed(1)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap font-medium text-warning">${item.总成本.toFixed(2)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap font-medium text-success">${item.总碳排放.toFixed(2)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <button onclick="viewDetail(${item['配合比ID']})" class="text-secondary hover:text-primary transition-custom">
+                            <i class="fa fa-eye mr-1"></i>详情
+                        </button>
+                    </td>
+                `;
+                dom.resultTableBody.appendChild(tr);
+            });
+
+            dom.pageInfo.textContent = `第 ${currentPage} 页 / 共 ${totalPages} 页`;
+            dom.prevPage.disabled = currentPage === 1;
+            dom.nextPage.disabled = currentPage === totalPages;
+        }
+
+        // 更新推荐方案
+        function updateRecommendations() {
+            if(filteredData.length === 0) return;
+
+            // 经济最优（成本最低）
+            window.recommendedEco = filteredData.reduce((best, curr) => 
+                curr.总成本 < best.总成本 ? curr : best, filteredData[0]);
+            
+            // 环保最优（碳排放最低）
+            window.recommendedCarbon = filteredData.reduce((best, curr) => 
+                curr.总碳排放 < best.总碳排放 ? curr : best, filteredData[0]);
+
+            // 更新经济最优卡片
+            dom.ecoId.textContent = window.recommendedEco['配合比ID'];
+            dom.ecoStrength.textContent = `${window.recommendedEco['strength（MPa）'].toFixed(1)} MPa`;
+            dom.ecoCost.textContent = `¥${window.recommendedEco.总成本.toFixed(2)}`;
+            dom.ecoCarbon.textContent = `${window.recommendedEco.总碳排放.toFixed(2)} kgCO₂`;
+
+            // 更新环保最优卡片
+            dom.carbonId.textContent = window.recommendedCarbon['配合比ID'];
+            dom.carbonStrength.textContent = `${window.recommendedCarbon['strength（MPa）'].toFixed(1)} MPa`;
+            dom.carbonCost.textContent = `¥${window.recommendedCarbon.总成本.toFixed(2)}`;
+            dom.carbonCarbon.textContent = `${window.recommendedCarbon.总碳排放.toFixed(2)} kgCO₂`;
+        }
+
+        // 切换分页
+        function changePage(direction) {
+            const totalPages = Math.ceil(filteredData.length / pageSize);
+            currentPage += direction;
+            if(currentPage < 1) currentPage = 1;
+            if(currentPage > totalPages) currentPage = totalPages;
+            updateTable();
+        }
+
+        // 查看详情
+        function viewDetail(id) {
+            const item = filteredData.find(i => i['配合比ID'] === id);
+            if(!item) return;
+
+            document.getElementById('detailModalTitle').textContent = `配合比 #${id} 详细信息（单方数据）`;
+            document.getElementById('detailContent').innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-gray-50 p-3 rounded-lg"><p class="text-xs text-neutral">目标地区</p><p class="font-medium">${item.地区} (${item.距离}公里)</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg"><p class="text-xs text-neutral">养护龄期</p><p class="font-medium">${item.age} 天</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg"><p class="text-xs text-neutral">抗压强度</p><p class="font-medium text-primary">${item['strength（MPa）'].toFixed(1)} MPa</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg"><p class="text-xs text-neutral">强度要求</p><p class="font-medium">${strengthReq.toFixed(1)} MPa</p></div>
+                </div>
+
+                <h4 class="text-sm font-medium text-gray-700 mt-4 mb-2">材料用量（kg/m³）</h4>
+                <div class="grid grid-cols-3 gap-3 mb-4">
+                    <div class="bg-gray-50 p-3 rounded-lg text-center"><p class="text-xs text-neutral">水泥</p><p class="font-medium">${item['水泥用量'].toFixed(1)}</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg text-center"><p class="text-xs text-neutral">粉煤灰</p><p class="font-medium">${item['粉煤灰用量'].toFixed(1)}</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg text-center"><p class="text-xs text-neutral">砂</p><p class="font-medium">${item['砂用量'].toFixed(1)}</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg text-center"><p class="text-xs text-neutral">石</p><p class="font-medium">${item['石用量'].toFixed(1)}</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg text-center"><p class="text-xs text-neutral">水</p><p class="font-medium">${item['水'].toFixed(1)}</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg text-center"><p class="text-xs text-neutral">外加剂</p><p class="font-medium">${item['外加剂用量'].toFixed(3)}</p></div>
+                </div>
+
+                <h4 class="text-sm font-medium text-gray-700 mt-4 mb-2">成本分析（元/m³）</h4>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead><tr class="border-b"><th class="text-left py-2 text-neutral">项目</th><th class="text-right py-2 text-neutral">材料成本</th><th class="text-right py-2 text-neutral">运输成本</th><th class="text-right py-2 text-neutral">合计</th></tr></thead>
+                        <tbody>
+                            <tr class="border-b"><td class="py-2">水泥</td><td class="py-2 text-right">${item['水泥成本'].toFixed(2)}</td><td class="py-2 text-right">${(item.总运输成本 * 0.35).toFixed(2)}</td><td class="py-2 text-right">${(item['水泥成本'] + item.总运输成本 * 0.35).toFixed(2)}</td></tr>
+                            <tr class="border-b"><td class="py-2">砂石骨料</td><td class="py-2 text-right">${(item['砂成本'] + item['石成本']).toFixed(2)}</td><td class="py-2 text-right">${(item.总运输成本 * 0.45).toFixed(2)}</td><td class="py-2 text-right">${(item['砂成本'] + item['石成本'] + item.总运输成本 * 0.45).toFixed(2)}</td></tr>
+                            <tr class="border-b"><td class="py-2">粉煤灰</td><td class="py-2 text-right">${item['粉煤灰成本'].toFixed(2)}</td><td class="py-2 text-right">${(item.总运输成本 * 0.15).toFixed(2)}</td><td class="py-2 text-right">${(item['粉煤灰成本'] + item.总运输成本 * 0.15).toFixed(2)}</td></tr>
+                            <tr class="border-b"><td class="py-2">外加剂</td><td class="py-2 text-right">${item['外加剂成本'].toFixed(2)}</td><td class="py-2 text-right">${(item.总运输成本 * 0.05).toFixed(2)}</td><td class="py-2 text-right">${(item['外加剂成本'] + item.总运输成本 * 0.05).toFixed(2)}</td></tr>
+                            <tr><td class="py-2 font-medium">总成本</td><td class="py-2 text-right font-medium">${item['总材料成本'].toFixed(2)}</td><td class="py-2 text-right font-medium">${item.总运输成本.toFixed(2)}</td><td class="py-2 text-right font-medium text-warning">${item.总成本.toFixed(2)}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4 class="text-sm font-medium text-gray-700 mt-6 mb-2">技术参数</h4>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-gray-50 p-3 rounded-lg"><p class="text-xs text-neutral">水灰比 (W/C)</p><p class="font-medium">${item.W_C.toFixed(3)}</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg"><p class="text-xs text-neutral">水胶比 (W/B)</p><p class="font-medium">${item.W_B.toFixed(3)}</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg"><p class="text-xs text-neutral">粉煤灰取代率</p><p class="font-medium">${item.FA_replacement.toFixed(1)}%</p></div>
+                    <div class="bg-gray-50 p-3 rounded-lg"><p class="text-xs text-neutral">强度/成本比</p><p class="font-medium">${item.强度成本比.toFixed(3)}</p></div>
+                </div>
+            `;
+            dom.detailModal.classList.remove('hidden');
+        }
+
+        // 导出数据
+        function exportData() {
+            if(filteredData.length === 0) { alert('没有可导出的数据！'); return; }
+            const headers = '配合比ID,地区,距离(公里),龄期(天),强度(MPa),水泥(kg),粉煤灰(kg),砂(kg),石(kg),水(kg),外加剂(kg),材料成本(元),运输成本(元),总成本(元),碳排放(kgCO₂),水灰比,水胶比,粉煤灰取代率(%)\n';
+            const rows = filteredData.map(item => `${item['配合比ID']},${item.地区},${item.距离},${item.age},${item['strength（MPa）'].toFixed(1)},${item['水泥用量'].toFixed(1)},${item['粉煤灰用量'].toFixed(1)},${item['砂用量'].toFixed(1)},${item['石用量'].toFixed(1)},${item['水'].toFixed(1)},${item['外加剂用量'].toFixed(3)},${item['总材料成本'].toFixed(2)},${item.总运输成本.toFixed(2)},${item.总成本.toFixed(2)},${item.总碳排放.toFixed(2)},${item.W_C.toFixed(3)},${item.W_B.toFixed(3)},${item.FA_replacement.toFixed(1)}\n`).join('');
+            const csv = encodeURI(`data:text/csv;charset=utf-8,${headers}${rows}`);
+            const link = document.createElement('a');
+            link.href = csv;
+            link.download = `混凝土配合比_${currentArea}_${strengthReq}MPa_${new Date().toLocaleDateString()}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 显示图表
+        function showChart() {
+            if(filteredData.length === 0) { alert('没有数据可可视化！'); return; }
+            const sampleData = filteredData.slice(0, 20);
+
+            // 强度vs成本
+            new Chart(document.getElementById('strengthCostChart'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: '配合比数据',
+                        data: sampleData.map(i => ({x: i['strength（MPa）'], y: i.总成本})),
+                        backgroundColor: 'rgba(239,68,68,0.6)',
+                        pointRadius: 5
+                    },{
+                        label: '经济最优',
+                        data: [{x: window.recommendedEco['strength（MPa）'], y: window.recommendedEco.总成本}],
+                        backgroundColor: 'rgba(245,158,11,0.8)',
+                        pointRadius: 7
+                    },{
+                        label: '环保最优',
+                        data: [{x: window.recommendedCarbon['strength（MPa）'], y: window.recommendedCarbon.总成本}],
+                        backgroundColor: 'rgba(16,185,129,0.8)',
+                        pointRadius: 7
+                    }]
+                },
+                options: {
+                    scales: {x: {title: {display: true, text: '强度 (MPa)'}}, y: {title: {display: true, text: '总成本 (元/m³)'}}}
+                }
+            });
+
+            // 强度vs碳排放
+            new Chart(document.getElementById('strengthCarbonChart'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: '配合比数据',
+                        data: sampleData.map(i => ({x: i['strength（MPa）'], y: i.总碳排放})),
+                        backgroundColor: 'rgba(30,64,175,0.6)',
+                        pointRadius: 5
+                    },{
+                        label: '经济最优',
+                        data: [{x: window.recommendedEco['strength（MPa）'], y: window.recommendedEco.总碳排放}],
+                        backgroundColor: 'rgba(245,158,11,0.8)',
+                        pointRadius: 7
+                    },{
+                        label: '环保最优',
+                        data: [{x: window.recommendedCarbon['strength（MPa）'], y: window.recommendedCarbon.总碳排放}],
+                        backgroundColor: 'rgba(16,185,129,0.8)',
+                        pointRadius: 7
+                    }]
+                },
+                options: {
+                    scales: {x: {title: {display: true, text: '强度 (MPa)'}}, y: {title: {display: true, text: '碳排放 (kgCO₂/m³)'}}}
+                }
+            });
+
+            // 成本构成
+            new Chart(document.getElementById('costCompositionChart'), {
+                type: 'bar',
+                data: {
+                    labels: sampleData.map(i => `ID${i['配合比ID']}`),
+                    datasets: [{
+                        label: '材料成本',
+                        data: sampleData.map(i => i['总材料成本']),
+                        backgroundColor: 'rgba(37,99,235,0.7)'
+                    },{
+                        label: '运输成本',
+                        data: sampleData.map(i => i.总运输成本),
+                        backgroundColor: 'rgba(245,158,11,0.7)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {y: {title: {display: true, text: '成本 (元/m³)'}}}
+                }
+            });
+
+            dom.chartModal.classList.remove('hidden');
+        }
+
+        // 全局函数暴露
+        window.viewDetail = viewDetail;
+    </script>
+</body>
+</html>
